@@ -1,0 +1,6 @@
+{
+ "thr_edge": 0.5,
+ "ring_thr": 0.5,
+ "big": 40,
+ "prior": 1.0
+}

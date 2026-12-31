@@ -1,0 +1,3 @@
+# only needed to rebuild reports / dashboard screenshots; run.py does not need these
+matplotlib
+reportlab

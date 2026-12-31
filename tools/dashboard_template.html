@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ring Analyst</title>
+<style>
+:root{--bg:#f6f5f1;--panel:#fff;--ink:#1c1b19;--mute:#6b6862;--line:#e3e0d8;--acc:#b4410a;--dev:#2563a8;--sim:#b7791f;--acct:#2f855a;--ident:#8b5cf6;--hi:#fdecdc}
+@media(prefers-color-scheme:dark){:root{--bg:#161513;--panel:#201f1c;--ink:#efece6;--mute:#a09b92;--line:#35332e;--acc:#f08a4b;--dev:#6aa7ee;--sim:#e3b05a;--acct:#6fcf97;--ident:#b794f6;--hi:#3a2a1c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:18px 24px 6px}h1{font:600 20px Georgia,"Times New Roman",serif;margin:0 0 2px}h1 span{color:var(--acc)}
+.sub{color:var(--mute);font-size:13px}.stats{display:flex;gap:12px;flex-wrap:wrap;padding:10px 24px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:120px}.stat b{display:block;font-size:20px}.stat small{color:var(--mute)}
+main{display:grid;grid-template-columns:300px 1fr;gap:14px;padding:6px 24px 24px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+#list{max-height:78vh;overflow:auto}.tools{padding:10px 12px;border-bottom:1px solid var(--line);color:var(--mute);font-size:12px}
+.tools input{width:100%}.ring{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+.ring:hover,.ring.on{background:var(--hi)}.ring b{font-weight:600}.ring small{color:var(--mute)}
+.pill{border-radius:99px;padding:1px 9px;font-size:12px;background:var(--acc);color:#fff;align-self:center}
+#detail{padding:14px 16px}#detail h2{margin:0 0 4px;font:600 17px Georgia,serif}
+.grid{display:grid;grid-template-columns:minmax(260px,1fr) minmax(220px,340px);gap:14px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+svg{width:100%;height:340px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:6px 0}.leg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:4px}
+ul{margin:6px 0 0;padding-left:18px}li{margin:3px 0}.tw{overflow:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--mute);font-weight:500}tr.sel td{background:var(--hi)}
+.empty{padding:40px;color:var(--mute);text-align:center}
+</style></head><body>
+<header><h1>Ring <span>Analyst</span></h1><div class="sub">Each flagged ring is a cluster of applications that look like one operation. Click a ring to see why.</div></header>
+<div class="stats" id="stats"></div>
+<main><div class="panel"><div class="tools">Minimum ring score <b id="mv">0.50</b><input id="min" type="range" min="0" max="1" step="0.05" value="0.5"></div><div id="list"></div></div>
+<div class="panel" id="detail"><div class="empty">Select a ring on the left.</div></div></main>
+<script>
+const D=__DATA__;const C={dev:'var(--dev)',sim:'var(--sim)',acct:'var(--acct)',ident:'var(--ident)'};
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const st=D.stats,ev=st.eval;$('#stats').innerHTML=[['Applications',st.applications],['Rings flagged',st.rings],['Applications flagged',st.flagged_apps]].concat(ev?[['Score vs labels',(100*(0.5*ev['recall@2%FPR']+0.25*ev.ring_precision+0.25*ev.ring_recall)).toFixed(1)]]:[]).map(x=>`<div class="stat"><b>${x[1]}</b><small>${x[0]}</small></div>`).join('');
+function list(){const m=+$('#min').value;$('#mv').textContent=m.toFixed(2);const rs=D.rings.filter(r=>r.score>=m);
+$('#list').innerHTML=rs.map(r=>`<div class="ring" data-id="${r.id}"><div><b>${r.id}</b> · ${r.size} applications<br><small>${esc(r.why[0])}</small></div><span class="pill">${r.score.toFixed(2)}</span></div>`).join('')||'<div class="empty">No rings above this score.</div>';
+document.querySelectorAll('.ring').forEach(e=>e.onclick=()=>show(e.dataset.id))}
+function show(id){document.querySelectorAll('.ring').forEach(e=>e.classList.toggle('on',e.dataset.id==id));const r=D.rings.find(x=>x.id==id);
+const W=420,H=340,P=34;const X=n=>P+n.x*(W-2*P),Y=n=>P+n.y*(H-2*P);
+let g=r.edges.map(e=>{const a=r.nodes[e.a],b=r.nodes[e.b];return `<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}" stroke="${C[e.t]}" stroke-width="2" ${e.t=='ident'?'stroke-dasharray="5 4"':''} opacity=".85"/>`}).join('');
+g+=r.nodes.map((n,i)=>n.k=='app'?`<circle class="n" data-id="${n.id}" cx="${X(n)}" cy="${Y(n)}" r="${7+8*n.s}" fill="var(--acc)" stroke="var(--panel)" stroke-width="2"><title>${n.id} · score ${n.s}</title></circle>`:`<rect x="${X(n)-9}" y="${Y(n)-9}" width="18" height="18" rx="4" fill="${C[n.k]}"><title>shared ${n.id}</title></rect><text x="${X(n)}" y="${Y(n)+22}" text-anchor="middle" font-size="10" fill="var(--mute)">${n.id}</text>`).join('');
+const ths=['Application','Submitted','Name','DOB','Pin','₹','Chan','Acct','Score'].concat(r.apps[0].truth!==undefined?['Truth']:[]);
+$('#detail').innerHTML=`<h2>${r.id} · ${r.size} applications · score ${r.score.toFixed(2)}</h2><div class="sub">Cluster confidence ${r.prob.toFixed(2)}</div>
+<div class="grid"><div><svg viewBox="0 0 ${W} ${H}">${g}</svg><div class="leg"><span><i style="background:var(--dev)"></i>shared device</span><span><i style="background:var(--sim)"></i>shared SIM</span><span><i style="background:var(--acct)"></i>shared account</span><span><i style="background:var(--ident)"></i>same person, new details</span></div></div>
+<div><b>Why this ring</b><ul>${r.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div></div>
+<div class="tw"><table><thead><tr>${ths.map(t=>`<th>${t}</th>`).join('')}</tr></thead><tbody>${r.apps.map(a=>`<tr data-id="${a.id}"><td>${a.id}</td><td>${a.ts}</td><td>${esc(a.name)}</td><td>${a.dob}</td><td>${a.pin}</td><td>${a.amt}</td><td>${a.ch}</td><td>…${a.acct}</td><td>${a.s.toFixed(2)}</td>${a.truth!==undefined?`<td>${a.truth||'–'}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
+document.querySelectorAll('.n').forEach(c=>c.onmouseenter=()=>document.querySelectorAll('tbody tr').forEach(t=>t.classList.toggle('sel',t.dataset.id==c.dataset.id)));}
+$('#min').oninput=list;list();if(D.rings.length)show(D.rings[0].id);
+</script></body></html>

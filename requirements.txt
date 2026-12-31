@@ -1,0 +1,7 @@
+# CPU only, no network at run time.  All pins have Python 3.11 wheels.
+numpy==2.2.6
+pandas==2.3.3
+scipy==1.15.3
+networkx==3.4.2
+lightgbm==4.6.0
+rapidfuzz==3.14.3

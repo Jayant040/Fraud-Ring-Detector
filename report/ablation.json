@@ -1,0 +1,30 @@
+[
+ {
+  "variant":"starter baseline",
+  "recall@2%FPR":0.635,
+  "ring_precision":0.625,
+  "ring_recall":0.698,
+  "score":64.812
+ },
+ {
+  "variant":"pair links only (no cluster model, no prior)",
+  "recall@2%FPR":1.0,
+  "ring_precision":0.866,
+  "ring_recall":1.0,
+  "score":96.653
+ },
+ {
+  "variant":"pair + cluster model (no identity prior)",
+  "recall@2%FPR":1.0,
+  "ring_precision":0.979,
+  "ring_recall":0.987,
+  "score":99.169
+ },
+ {
+  "variant":"full system",
+  "recall@2%FPR":1.0,
+  "ring_precision":0.979,
+  "ring_recall":0.987,
+  "score":99.169
+ }
+]
